@@ -1,0 +1,146 @@
+generator client {
+    provider      = "prisma-client-js"
+    binaryTargets = ["native", "debian-openssl-3.0.x", "linux-musl-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x"]
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  DRIVER
+  OPERATOR
+}
+
+enum SessionStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  role          UserRole  @default(DRIVER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  accounts      Account[]
+  sessions      AuthSession[]
+  raceSessions  RaceSession[]
+
+  @@index([role])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model AuthSession {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Car {
+  id              String   @id @default(cuid())
+  name            String
+  carNumber       Int      @unique
+  deviceToken     String   @unique @default(cuid())
+  esp32DeviceId   String?
+  color           String   @default("#00FF88")
+  isOnline        Boolean  @default(false)
+  isEnabled       Boolean  @default(true)
+  lastSeenAt      DateTime?
+  batteryLevel    Float?   @default(100)
+  rssi            Int?     @default(0)
+  speedLimit      Int      @default(100)
+  steeringCenter  Int      @default(90)
+  steeringMin     Int      @default(45)
+  steeringMax     Int      @default(135)
+  steeringTrim    Int      @default(0)
+  failsafeTimeoutMs Int    @default(500)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  raceSessions    RaceSession[]
+  lapTimes        LapTime[]
+
+  @@index([isOnline])
+  @@index([isEnabled])
+}
+
+model RaceSession {
+  id          String        @id @default(cuid())
+  driverName  String?
+  userId      String?
+  carId       String
+  status      SessionStatus @default(PENDING)
+  startedAt   DateTime?
+  endedAt     DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  user        User?         @relation(fields: [userId], references: [id])
+  car         Car           @relation(fields: [carId], references: [id])
+  lapTimes    LapTime[]
+
+  @@index([status])
+  @@index([carId])
+  @@index([userId])
+}
+
+model LapTime {
+  id            String      @id @default(cuid())
+  sessionId     String
+  carId         String
+  lapNumber     Int
+  timeMs        Int
+  createdAt     DateTime    @default(now())
+  session       RaceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  car           Car         @relation(fields: [carId], references: [id])
+
+  @@index([sessionId])
+  @@index([carId])
+  @@index([timeMs])
+}
+
+model ContactSubmission {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String?
+  message   String
+  status    String   @default("new")
+  createdAt DateTime @default(now())
+}
