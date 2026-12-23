@@ -1,0 +1,15 @@
+{
+  "apphosting": {
+    "backendId": "racetrackcyborg",
+    "rootDir": ".",
+    "ignore": [
+      "node_modules",
+      ".git",
+      ".next",
+      ".env",
+      "firebase-debug.log",
+      "firebase-error.log"
+    ],
+    "alwaysDeployFromSource": true
+  }
+}
